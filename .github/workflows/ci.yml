@@ -3,52 +3,65 @@ name: CI
 on:
   push:
     branches:
-      - master  # Ejecuta pruebas al hacer push en la rama 'master'
-
-env:
-  env_var: ${{ vars.ENV_CONTEXT_VAR }}
+      - master  # Runs the checks on push to the 'master' branch
+  pull_request:  # Checks the changes before merging them
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
 
     strategy:
+      # Run every version even if one fails, to see all the results
+      fail-fast: false
       matrix:
-        python-version: ['3.11']  # Puedes cambiar las versiones según necesites
+        # From the minimum supported version (requires-python) to the
+        # newest one
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Setup Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}  # Configura la versión de Python desde la matriz
+          python-version: ${{ matrix.python-version }}
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+      # make creates the environment (venv) with the Python installed in the
+      # previous step; mypy and pyright check with the rules of that version
+      - name: Run ruff, mypy and pyright
+        run: make check PYTHON=python
 
+  test:
+    # The tests use the real API with the repository secrets, which are not
+    # available in pull requests from forks.
+    if: >-
+      github.event_name == 'push'
+      || github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Display Python version
+        run: python --version
+
+      # make creates the environment (venv) with the package and the dev
+      # group of pyproject.toml, and fails if any test fails
       - name: Run Python tests
         env:
           BHEXPRESS_API_TOKEN: ${{ secrets.BHEXPRESS_API_TOKEN }}
           BHEXPRESS_EMISOR_RUT: ${{ vars.BHEXPRESS_EMISOR_RUT }}
-        run: |
-          make tests-readonly
-
-      - name: Upload pytest result report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-results-python_${{ matrix.python-version }}.xml
-          path: var/tests-results.xml
-
-      - name: Upload Coverage Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-coverage-python_${{ matrix.python-version }}.xml
-          path: var/tests-coverage.xml
-
-      - name: Display Python version
-        run: python --version
+        run: make tests-readonly PYTHON=python

@@ -1,68 +1,76 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
+
+"""
+Run the test cases of the library.
+
+Usage: ``python tests/run.py [case]``, for example
+``python tests/run.py bhe.boletas.test_listar_bhes``. Without a case, it
+runs all the tests of the ``tests`` folder.
+"""
 
 import argparse
-from dotenv import load_dotenv
-import os
 import sys
 import unittest
+from pathlib import Path
 
-# Modificar directorio para incluir el repositorio al PATH de Python y se
-# encuentre el módulo de bhexpress sin tener que instalarlo
-app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, app_dir)
+from dotenv import load_dotenv
 
-# Clase especial para resultado de los tests
-class CustomTestResult(unittest.TextTestResult):
-    def addFailure(self, test, err):
-        exception_type, value, traceback = err
-        if exception_type is AssertionError:
-            self.stream.writeln(f'\nFAIL: {test.id()}')
-            self.stream.writeln(f'Assertion Error: {value}')
-        else:
-            # Manejo estándar para otros errores
-            super().addFailure(test, err)
+# Add the repository to the Python path, so the bhexpress module is found
+# without installing it
+tests_dir = Path(__file__).resolve().parent
+sys.path.insert(0, str(tests_dir.parent))
 
-# Directorio de tests
-tests_dir = os.path.dirname(os.path.abspath(__file__))
+# Load the environment variables of the tests
+test_env = tests_dir / 'test.env'
+if test_env.exists():
+    load_dotenv(test_env, override=True)
 
-# Cargar variables de entorno para los tests
-if os.path.exists(os.path.join(tests_dir, 'test.env')):
-    load_dotenv(os.path.join(tests_dir, 'test.env'), override=True)
-
-# Determinar si se pidió un test específico o se ejecutan todos
-parser = argparse.ArgumentParser(description='Ejecución de los casos de prueba')
+# Run a specific test case if one was given, or all of them
+parser = argparse.ArgumentParser(
+    description='Ejecución de los casos de prueba',
+)
 parser.add_argument(
     'test_case',
-    nargs = '?',
-    default = None,
-    help = 'Permite especificar un test a ejecutar (ej: "boletas.test_boletas")'
+    nargs='?',
+    default=None,
+    help=(
+        'Permite especificar un test a ejecutar '
+        '(ej: "bhe.boletas.test_listar_bhes")'
+    ),
 )
 args = parser.parse_args()
 
-# Cargar el test solicitado o todos los del directorio de tests
+# Load the requested test or all the tests of the folder
 loader = unittest.TestLoader()
-suite = loader.loadTestsFromName(args.test_case) if args.test_case else loader.discover(tests_dir)
+suite = (
+    loader.loadTestsFromName(args.test_case)
+    if args.test_case
+    else loader.discover(str(tests_dir))
+)
 
-# Ejecutar los tests
-runner = unittest.TextTestRunner(failfast=True, resultclass=CustomTestResult)
+# Run the tests. The exit code tells the result (0: all pass, 1: some
+# fail), so that make and the CI fail when a test fails.
+runner = unittest.TextTestRunner(failfast=True)
 try:
-    runner.run(suite)
+    result = runner.run(suite)
 except KeyboardInterrupt:
-    pass
+    # Interrupted with Ctrl+C: standard SIGINT code (128 + 2).
+    sys.exit(130)
+sys.exit(0 if result.wasSuccessful() else 1)

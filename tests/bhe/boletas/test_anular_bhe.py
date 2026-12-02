@@ -1,54 +1,47 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
 
-from os import getenv
-from bhexpress.api_client import ApiException
+"""Tests of cancelling a BHE."""
+
+from bhexpress.api_client import ApiError
 from tests.bhe.boletas.abstract_bhe import AbstractBhe
 
-class TestAnularBhe(AbstractBhe):
-    '''
-    Clase de pruebas para anular una boleta de honorarios electrónica ya emitida.
-    '''
-    @classmethod
-    def setUpClass(cls):
-        # Variables base
-        cls.verbose = bool(int(getenv('TEST_VERBOSE', 0)))
 
-    def testAnularBhe(self):
-        '''
-        Método de test que prueba el recurso para anular una BHE.
-        '''
-        # Obtención de lista de BHEs.
-        listaBhes = self._listar()
-        # Si la lista está vacía, no se ejecutará la prueba.
-        if len(listaBhes['results']) <= 0:
-            print('testAnularBhe(): No se probó funcionalidad.')
+class TestAnularBhe(AbstractBhe):
+
+    """Test class to cancel an already issued BHE."""
+
+    def test_anular_bhe(self) -> None:
+        """Test the resource to cancel a BHE."""
+        lista_bhes = self._listar()
+        # If the list is empty, the test is not run.
+        if not lista_bhes:
+            print('test_anular_bhe(): No se probó funcionalidad.')
             return
-        # Selección del BHE para anular.
-        boletaNumero = listaBhes['results'][0]['numero']
+        numero_bhe = self._identificador(lista_bhes[0], 'numero')
 
         try:
-            anular = self.client.anular(boletaNumero, 3)
+            anular = self.client.anular(numero_bhe, 3)
+        except ApiError as e:
+            self.fail(f'ApiError: {e}')
 
-            self.assertIsNotNone(boletaNumero)
+        self.assertTrue(anular)
 
-            if self.verbose:
-                print('\ntestAnularBhe(): anular', anular,'\n')
-        except ApiException as e:
-            self.fail('ApiException: %(e)s' % {'e': e})
+        if self.verbose:
+            print('\ntest_anular_bhe(): anular', anular, '\n')

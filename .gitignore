@@ -1,23 +1,23 @@
-# Archivos de desarrollo
+# Development files
 venv
 .vscode/
 __pycache__
 *.pyc
 
-# Archivos de documentación
+# Documentation files
 docs/_build/
 docs/html/
 docs/*.doctrees
 docs/.buildinfo
 
-# Archivos de distribución
+# Distribution files
 dist
 bhexpress.egg-info
 
-# Archivos del sistema
+# System files
 .DS_Store
 
-# Archivos de tests
+# Test files
 tests/test.env
 tests/*.json
 tests/*.csv

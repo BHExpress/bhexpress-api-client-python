@@ -1,60 +1,69 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
 
-from unittest import TestCase
-from os import getenv
-from bhexpress.api_client import ApiException
+"""Tests of getting the detail of a service."""
+
+from typing import ClassVar
+
+from bhexpress.api_client import ApiError
 from bhexpress.api_client.bhe.servicios import Servicios
+from tests.bhe.abstract_api import AbstractApi
 
-class TestObtenerDetalleServicio(TestCase):
-    '''
-    Clase de pruebas para obtener el detalle de un servicio específico.
-    '''
+
+class TestObtenerDetalleServicio(AbstractApi):
+
+    """Test class to get the detail of a specific service."""
+
+    client: ClassVar[Servicios]
+
     @classmethod
-    def setUpClass(cls):
-        # Variables base
-        cls.verbose = bool(int(getenv('TEST_VERBOSE', 0)))
+    def setUpClass(cls) -> None:
+        """Create the services client."""
+        super().setUpClass()
         cls.client = Servicios()
 
-    def testObtenerDetalleServicio(self):
-        '''
-        Método de test que permite probar el recurso de obtención de detalles de
-        un servicio específico provisto por el usuario.
-        '''
-        # Filtros de búsqueda.
+    def test_obtener_detalle_servicio(self) -> None:
+        """Test getting the detail of a provided service."""
+        # Search filters.
         filtros = {
             'montos_clp': 'bruto',
-            'fecha': '2025-01-01'
+            'fecha': '2025-01-01',
         }
         try:
-            # Obtención de lista de servicios.
-            servicios = self.client.servicios()
-            # Si la lista está vacía, no se ejecutará la prueba.
-            if len(servicios['results']) <= 0:
-                print('testObtenerDetalleServicio(): No se probó funcionalidad.')
+            servicios = self._resultados(self.client.servicios())
+            # If the list is empty, the test is not run.
+            if not servicios:
+                print(
+                    'test_obtener_detalle_servicio(): '
+                    'No se probó funcionalidad.',
+                )
                 return
-            # Obtención de código de un servicio.
-            codigo = servicios['results'][0]['codigo']
+            # Code of one of the services.
+            codigo = self._identificador(servicios[0], 'codigo')
 
-            servicio = self.client.detalleServicio(codigo, filtros)
+            servicio = self.client.detalle_servicio(codigo, filtros)
+        except ApiError as e:
+            self.fail(f'ApiError: {e}')
 
-            if self.verbose:
-                print('\ntestObtenerDetalleServicio(): servicio', servicio,'\n')
-        except ApiException as e:
-            self.fail('ApiException: %(e)s' % {'e': e})
+        self.assertTrue(servicio)
+
+        if self.verbose:
+            print(
+                '\ntest_obtener_detalle_servicio(): servicio', servicio, '\n',
+            )

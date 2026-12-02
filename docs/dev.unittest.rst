@@ -1,54 +1,80 @@
-Pruebas Unitarias
-=================
+Unit tests
+==========
 
-Las pruebas utilizan un archivo llamado `test.env`, que sirve para definir todas las variables de entorno
-necesarias para ejecutar estas pruebas. Las pruebas se crearon para probar los ejemplos vistos previamente
-en el capítulo `Ejemplos`.
+.. important::
+  The tests read their environment variables from the ``tests/test.env``
+  file. Copy ``tests/test.env_dist`` to ``tests/test.env`` and fill in the
+  required variables.
 
-Estas pruebas utilizan `unittest`, se ejecutan con el archivo `run.py`, y dependiendo de cómo se configure
-`test.env`, se pueden omitir ciertas pruebas. Asegúrate de definir `BHEXPRESS_API_URL`, `BHEXPRESS_API_TOKEN`
-y `BHEXPRESS_EMISOR_RUT` en `test.env`, o no podrás efectuar las pruebas.
-
-Para ejecutar las pruebas unitarias, debes ejecutar el siguiente código en consola desde la raíz del proyecto:
+Before starting, you must set at least the following environment variables:
 
 .. code:: shell
 
-    python3 tests/run.py
+    BHEXPRESS_API_URL="https://app.bhexpress.cl"
+    BHEXPRESS_API_TOKEN="your-token"
+    BHEXPRESS_EMISOR_RUT="12345678-9"
 
-Si quieres ejecutar una prueba específica, deberás especificar el nombre y ruta:
+Optionally, ``TEST_VERBOSE=1`` shows the API responses on screen, and
+``TEST_FECHA_DESDE`` (format ``YYYY-MM-DD``) sets the start date used to
+list BHEs (by default, the current date minus 30 days).
+
+The tests in ``tests/api_client`` do not connect to the API: they simulate
+the responses, so they do not need ``test.env``.
+
+Development environment
+-----------------------
+
+Python 3.11 or later is required. The following command creates the ``venv``
+virtual environment with the package and the development tools (``dev``
+group of ``pyproject.toml``):
 
 .. code:: shell
 
-    python3 tests/run.py bhe.boletas.test_emitir_bhe
+    make install-dev
 
-Para ejecutar otros ejemplos, debes reemplazar `test_emitir_bhe` por el nombre de alguna de las otras pruebas descritas posteriormente. Además, si quieres ejecutar un test dentro de otra carpeta, como por ejemplo en `servicios`, deberás ejecutar el siguiente comando:
+By default the environment is created with ``python3.15``. To use another
+version, give it when creating the environment, for example
+``make install-dev PYTHON=python3.11``. If a ``venv`` with a Python version
+earlier than 3.11 already exists, remove it first with ``rm -rf venv``.
+
+Code checks
+-----------
+
+The code is checked with Ruff, mypy and pyright in strict mode:
 
 .. code:: shell
 
-    python3 tests/run.py bhe.servicios.test_listar_servicios
+    make check
 
-A continuación se detallarán instrucciones de cómo probar el cliente de API de Python:
+Running the tests
+-----------------
 
-* `testListarBhe()`:
-    - Prueba que permite obtener un listado de todas las boletas emitidas a través de BHExpress usando algunos filtros.
-    - Variables necesarias: `Ninguna`
-    - Ejecución: `python3 tests/run.py bhe.boletas.test_listar_bhe`
-* `testEmitirBhe()`:
-    - Prueba que permite emitir una BHE a un receptor.
-    - Variables necesarias: `BHEXPRESS_EMISOR_RUT`
-    - Ejecución: `python3 tests/run.py bhe.boletas.test_listar_bhe`
-* `testDescargarPdfBhe()`:
-    - Prueba que permite obtener una BHE y convertirla a un PDF.
-    - Variables necesarias: `BHEXPRESS_EMISOR_RUT`
-    - Ejecución: `python3 tests/run.py bhe.boletas.test_descargar_pdf_bhe`
-* `testListarReceptores()`:
-    - Prueba que permite obtener un listado de receptores con los que el usuario ya haya interactuado (enviándoles BHEs).
-    - Variables necesarias: `Ninguna`
-    - Ejecución: `python3 tests/run.py bhe.receptores.test_listar_receptores`
-* `testListarServicios()`:
-    - Prueba que permite obtener un listado de servicios provistos que el usuario haya registrado en su cuenta BHExpress.
-    - Variables necesarias: `Ninguna`
-    - Ejecución: `python3 tests/run.py bhe.servicios.test_listar_servicios`
+To run the tests that only read from the API (the same ones the CI runs):
 
-Las `variables necesarias` son aquellas variables que se necesitan para ejecutar las pruebas.
-`Ejecución` es el comando que se debe introducir desde la consola para ejecutar el test específico.
+.. code:: shell
+
+    make tests-readonly
+
+To run all the tests:
+
+.. code:: shell
+
+    make tests
+
+.. warning::
+
+    Running all the tests issues and cancels real BHEs and sends emails.
+    Use ``make tests-readonly`` to run only the tests that do not change
+    data.
+
+To run a specific test, give its module:
+
+.. code:: shell
+
+    venv/bin/python tests/run.py bhe.boletas.test_listar_bhes
+
+For example, to run a test in another folder, such as ``servicios``:
+
+.. code:: shell
+
+    venv/bin/python tests/run.py bhe.servicios.test_listar_servicios

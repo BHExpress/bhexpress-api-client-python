@@ -1,20 +1,22 @@
-Licencia
+License
 ========
 
-Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-o (a su elección) cualquier versión posterior de la misma.
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version.
 
-Este programa se distribuye con la esperanza de que sea útil, pero SIN
-GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-Public License (LGPL) para obtener una información más detallada.
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License
+for more details.
 
-Debería haber recibido una copia de la GNU Lesser General Public License
-(LGPL) junto a este programa. En caso contrario, consulte
-`GNU Lesser General Public License <https://raw.githubusercontent.com/bhexpress/bhexpress-api-client-python/master/COPYING>`_.
+You should have received a copy of the GNU Lesser General Public License
+along with this program. If not, see
+`<https://raw.githubusercontent.com/bhexpress/bhexpress-api-client-python/master/COPYING>`_.
 
 .. important::
 
-  Para utilizar el cliente de API de BHExpress, necesitará una cuenta de BHExpress. Al usar dicha cuenta, es obligatorio leer y aceptar por completo los `términos y condiciones de uso <https://www.bhexpress.cl/legal>`_.
+  To use the BHExpress API client you need a BHExpress account. When using
+  that account, you must read and fully accept the `terms and conditions of
+  use <https://www.bhexpress.cl/legal>`_.

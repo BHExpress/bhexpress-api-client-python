@@ -1,56 +1,74 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
 
-from os import getenv
-import time
-import requests
-import urllib
+"""
+BHExpress API client.
+
+Includes the HTTP client (:class:`ApiClient`), the API exception
+(:class:`ApiError`, also available as :data:`ApiException`) and the base
+class of the wrappers (:class:`ApiBase`).
+"""
+
 import json
-from abc import ABC
+from collections.abc import Mapping, Sequence
+from http import HTTPStatus
+from os import getenv
+from typing import TypeGuard
+from urllib.parse import urlencode, urljoin
+
+import requests
+
 
 class ApiClient:
-    '''
-    Cliente para interactuar con la API de BHExpress.
 
-    :param str token: Token de autenticación del usuario. Si no se proporciona,
-    se intentará obtener de una variable de entorno.
-    :param str url: URL base de la API. Si no se proporciona, se usará una
-    URL por defecto.
-    :param str version: Versión de la API. Si no se proporciona, se usará
-    una versión por defecto.
-    :param bool raise_for_status: Si se debe lanzar una excepción
-    automáticamente para respuestas de error HTTP. Por defecto es True.
-    '''
+    """
+    Client to interact with the BHExpress API.
 
-    __DEFAULT_URL = 'https://bhexpress.cl'
+    :param str token: Authentication token of the user. If not given, it is
+        taken from the BHEXPRESS_API_TOKEN environment variable.
+    :param str url: Base URL of the API. If not given, it is taken from the
+        BHEXPRESS_API_URL environment variable, or the default URL is used.
+    :param str version: Version of the API. If not given, the default
+        version is used.
+    :param bool raise_for_status: Whether to raise an exception
+        automatically for HTTP error responses. Default is True.
+    """
+
+    __DEFAULT_URL = 'https://app.bhexpress.cl'
     __DEFAULT_VERSION = 'v1'
 
     def __init__(
-            self,
-            token = None,
-            url = None,
-            version = None,
-            raise_for_status = True
-        ):
-        '''
-        Constructor para inicializar el Cliente de la API de BHExpress.
-        '''
+        self,
+        token: str | None = None,
+        url: str | None = None,
+        version: str | None = None,
+        raise_for_status: bool = True,
+    ) -> None:
+        """
+        Initialize the BHExpress API client.
+
+        :param str token: Authentication token of the user.
+        :param str url: Base URL of the API.
+        :param str version: Version of the API.
+        :param bool raise_for_status: Whether to raise an exception
+            automatically for HTTP error responses.
+        """
         self.token = self.__validate_token(token)
         self.url = self.__validate_url(url)
         self.rut = self.__validate_rut()
@@ -58,248 +76,372 @@ class ApiClient:
         self.version = version or self.__DEFAULT_VERSION
         self.raise_for_status = raise_for_status
 
-    def __validate_token(self, token):
-        '''
-        Valida y retorna el token de autenticación.
+    def __validate_token(self, token: str | None) -> str:
+        """
+        Validate and return the authentication token.
 
-        :param str token: Token de autenticación a validar.
-        :return: Token validado.
+        :param str token: Authentication token to validate.
+        :return: Validated token.
         :rtype: str
-        :raises ApiException: Si el token no es válido o está ausente.
-        '''
+        :raises ApiError: If the token is missing.
+        """
         token = token or getenv('BHEXPRESS_API_TOKEN')
         if not token:
-            raise ApiException(
-                'Se debe configurar la variable de entorno: BHEXPRESS_API_TOKEN.'
+            msg = (
+                'Se debe configurar la variable de entorno: '
+                'BHEXPRESS_API_TOKEN.'
             )
-        return str(token).strip()
+            raise ApiError(msg)
+        return token.strip()
 
-    def __validate_url(self, url):
-        '''
-        Valida y retorna la URL base para la API.
+    def __validate_url(self, url: str | None) -> str:
+        """
+        Validate and return the base URL of the API.
 
-        :param str url: URL a validar.
-        :return: URL validada.
+        :param str url: URL to validate.
+        :return: Validated URL.
         :rtype: str
-        :raises ApiException: Si la URL no es válida o está ausente.
-        '''
-        return str(url).strip() if url else getenv(
-            'BHEXPRESS_API_URL', self.__DEFAULT_URL
-        ).strip()
+        """
+        if url:
+            return url.strip()
+        return getenv('BHEXPRESS_API_URL', self.__DEFAULT_URL).strip()
 
-    def __validate_rut(self):
-        '''
-        Valida y retorna el RUT del Emisor de BHEs a utilizar.
+    def __validate_rut(self) -> str:
+        """
+        Validate and return the RUT of the BHE issuer to use.
 
-        :param str rut: RUT a validar.
-        :return: RUT validado.
+        The RUT is taken from the BHEXPRESS_EMISOR_RUT environment variable.
+
+        :return: Validated RUT.
         :rtype: str
-        :raises ApiException: Si el RUT no es válido o está ausente.
-        '''
+        :raises ApiError: If the RUT is missing.
+        """
         rut = getenv('BHEXPRESS_EMISOR_RUT', '')
-        if rut == '':
-            raise ApiException(
-                'Se debe configurar la variable de entorno: BHEXPRESS_EMISOR_RUT.'
+        if not rut:
+            msg = (
+                'Se debe configurar la variable de entorno: '
+                'BHEXPRESS_EMISOR_RUT.'
             )
-        return str(rut).strip()
+            raise ApiError(msg)
+        return rut.strip()
 
-    def __generate_headers(self):
-        '''
-        Genera y retorna las cabeceras por defecto para las solicitudes.
+    def __generate_headers(self) -> dict[str, str]:
+        """
+        Generate and return the default headers of the requests.
 
-        :return: Cabeceras por defecto.
+        :return: Default headers.
         :rtype: dict
-        '''
+        """
         return {
             'User-Agent': 'BHExpress: Cliente de API en Python.',
             'Accept': 'application/json',
             'Content-Type': 'application/json',
-            'Authorization': 'Token %(token)s' % {'token': self.token},
-            'X-Bhexpress-Emisor': self.rut
+            'Authorization': f'Token {self.token}',
+            'X-Bhexpress-Emisor': self.rut,
         }
 
-    def get(self, resource, headers = None):
-        '''
-        Realiza una solicitud GET a la API.
+    def get(
+        self,
+        resource: str,
+        headers: Mapping[str, str] | None = None,
+    ) -> requests.Response:
+        """
+        Make a GET request to the API.
 
-        :param str resource: Recurso de la API a solicitar.
-        :param dict headers: Cabeceras adicionales para la solicitud.
-        :return: Respuesta de la solicitud.
+        :param str resource: API resource to request.
+        :param dict headers: Additional headers of the request.
+        :return: Response of the request.
         :rtype: requests.Response
-        '''
-        return self.__request('GET', resource, headers = headers)
+        """
+        return self.__request('GET', resource, headers=headers)
 
-    def delete(self, resource, headers = None):
-        '''
-        Realiza una solicitud DELETE a la API.
+    def delete(
+        self,
+        resource: str,
+        headers: Mapping[str, str] | None = None,
+    ) -> requests.Response:
+        """
+        Make a DELETE request to the API.
 
-        :param str resource: Recurso de la API a solicitar.
-        :param dict headers: Cabeceras adicionales para la solicitud.
-        :return: Respuesta de la solicitud.
+        :param str resource: API resource to request.
+        :param dict headers: Additional headers of the request.
+        :return: Response of the request.
         :rtype: requests.Response
-        '''
-        return self.__request('DELETE', resource, headers = headers)
+        """
+        return self.__request('DELETE', resource, headers=headers)
 
-    def post(self, resource, data = None, headers = None):
-        '''
-        Realiza una solicitud POST a la API.
+    def post(
+        self,
+        resource: str,
+        data: Mapping[str, object] | Sequence[object] | str | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> requests.Response:
+        """
+        Make a POST request to the API.
 
-        :param str resource: Recurso de la API a solicitar.
-        :param dict data: Datos a enviar en la solicitud.
-        :param dict headers: Cabeceras adicionales para la solicitud.
-        :return: Respuesta de la solicitud.
+        :param str resource: API resource to request.
+        :param dict data: Data to send in the request.
+        :param dict headers: Additional headers of the request.
+        :return: Response of the request.
         :rtype: requests.Response
-        '''
-        return self.__request(
-            'POST',
-            resource,
-            data = data,
-            headers = headers
-        )
+        """
+        return self.__request('POST', resource, data=data, headers=headers)
 
-    def put(self, resource, data = None, headers = None):
-        '''
-        Realiza una solicitud PUT a la API.
+    def put(
+        self,
+        resource: str,
+        data: Mapping[str, object] | Sequence[object] | str | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> requests.Response:
+        """
+        Make a PUT request to the API.
 
-        :param str resource: Recurso de la API a solicitar.
-        :param dict data: Datos a enviar en la solicitud.
-        :param dict headers: Cabeceras adicionales para la solicitud.
-        :return: Respuesta de la solicitud.
+        :param str resource: API resource to request.
+        :param dict data: Data to send in the request.
+        :param dict headers: Additional headers of the request.
+        :return: Response of the request.
         :rtype: requests.Response
-        '''
-        return self.__request(
-            'PUT',
-            resource,
-            data = data,
-            headers = headers
-        )
+        """
+        return self.__request('PUT', resource, data=data, headers=headers)
 
-    def __request(self, method, resource, data = None, headers = None):
-        '''
-        Método privado para realizar solicitudes HTTP.
+    def __request(
+        self,
+        method: str,
+        resource: str,
+        data: Mapping[str, object] | Sequence[object] | str | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> requests.Response:
+        """
+        Make an HTTP request to the API.
 
-        :param str method: Método HTTP a utilizar.
-        :param str resource: Recurso de la API a solicitar.
-        :param dict data: Datos a enviar en la solicitud (opcional).
-        :param dict headers: Cabeceras adicionales para la solicitud (opcional).
-        :return: Respuesta de la solicitud.
+        :param str method: HTTP method to use.
+        :param str resource: API resource to request.
+        :param dict data: Data to send in the request (optional). If it is
+            not a string, it is sent encoded as JSON.
+        :param dict headers: Additional headers of the request (optional).
+        :return: Response of the request.
         :rtype: requests.Response
-        :raises ApiException: Si el método HTTP no es soportado o si hay
-        un error de conexión.
-        '''
-        api_path = '/api/%(version)s%(resource)s' % {
-            'version': self.version, 'resource': resource
-        }
-        full_url = urllib.parse.urljoin(
-            self.url + '/', api_path.lstrip('/')
-        )
-        headers = headers or {}
-        headers = {**self.headers, **headers}
-        if data and not isinstance(data, str):
-            data = json.dumps(data)
+        :raises ApiError: If there is a connection, timeout or request
+            error, or an HTTP error response.
+        """
+        api_path = f'/api/{self.version}{resource}'
+        full_url = urljoin(self.url + '/', api_path.lstrip('/'))
+        request_headers = {**self.headers, **(headers or {})}
+        body: str | None
+        if isinstance(data, str):
+            body = data
+        elif data:
+            body = json.dumps(data)
+        else:
+            body = None
         try:
             response = requests.request(
-                method, full_url, data = data, headers = headers
+                method,
+                full_url,
+                data=body,
+                headers=request_headers,
             )
-            return self.__check_and_return_response(response)
         except requests.exceptions.ConnectionError as error:
-            raise ApiException(
-                'Error de conexión: %(error)s' % {'error': error}
-            )
+            msg = f'Error de conexión: {error}'
+            raise ApiError(msg) from error
         except requests.exceptions.Timeout as error:
-            raise ApiException(
-                'Error de timeout: %(error)s' % {'error': error}
-            )
+            msg = f'Error de timeout: {error}'
+            raise ApiError(msg) from error
         except requests.exceptions.RequestException as error:
-            raise ApiException(
-                'Error en la solicitud: %(error)s' % {'error': error}
-            )
+            msg = f'Error en la solicitud: {error}'
+            raise ApiError(msg) from error
+        return self.__check_and_return_response(response)
 
-    def __check_and_return_response(self, response):
-        '''
-        Verifica la respuesta de la solicitud HTTP y maneja los errores.
+    def __check_and_return_response(
+        self,
+        response: requests.Response,
+    ) -> requests.Response:
+        """
+        Check the response of the HTTP request and handle the errors.
 
-        :param requests.Response response: Objeto de respuesta de requests.
-        :return: Respuesta validada.
+        :param requests.Response response: Response object of requests.
+        :return: Validated response.
         :rtype: requests.Response
-        :raises ApiException: Si la respuesta contiene un error HTTP.
-        '''
-        if response.status_code != 200 and self.raise_for_status:
+        :raises ApiError: If the response is an HTTP error.
+        """
+        if response.status_code != HTTPStatus.OK and self.raise_for_status:
             try:
                 response.raise_for_status()
             except requests.exceptions.HTTPError as error:
-                try:
-                    error = response.json()
-                    message = error.get('message', '') or error.get('exception', '') or 'Error desconocido.'
-                except json.decoder.JSONDecodeError:
-                    message = 'Error al decodificar los datos en JSON: %(response)s' % {
-                        'response': response.text
-                    }
-                raise ApiException('Error HTTP: %(message)s' % {
-                    'message': message
-                })
+                msg = f'Error HTTP: {_error_message(response)}'
+                raise ApiError(msg) from error
         return response
 
-class ApiException(Exception):
-    '''
-    Excepción personalizada para errores en el cliente de la API.
-    '''
 
-    def __init__(self, message, code = None, params = None):
-        '''
-        Constructor para la creación de manejo de errores.
+def _is_json_object(value: object) -> TypeGuard[dict[str, object]]:
+    """
+    Check whether the value is a dictionary (a JSON object).
 
-        :param str message: Mensaje de error.
-        :param int code: Código de error (opcional).
-        :param dict params: Parámetros adicionales del error (opcional).
-        '''
+    Unlike ``isinstance(value, dict)``, it tells the type checkers that the
+    keys are strings, as in a JSON object.
+
+    :param object value: Value to check.
+    :return: Whether the value is a dictionary.
+    :rtype: bool
+    """
+    return isinstance(value, dict)
+
+
+def _error_message(response: requests.Response) -> object:
+    """
+    Get the error message of an HTTP error response.
+
+    The message is looked up in the ``message``, ``exception`` and
+    ``detail`` keys (the API uses the last one for errors like 404), in that
+    order.
+
+    :param requests.Response response: HTTP error response.
+    :return: Error message of the API, or a description of the problem if
+        the response does not include one.
+    """
+    try:
+        body: object = response.json()
+    except json.JSONDecodeError:
+        return f'Error al decodificar los datos en JSON: {response.text}'
+    if not _is_json_object(body):
+        return 'Error desconocido.'
+    return (
+        body.get('message', '')
+        or body.get('exception', '')
+        or body.get('detail', '')
+        or 'Error desconocido.'
+    )
+
+
+class ApiError(Exception):
+
+    """
+    Custom exception for errors in the API client.
+
+    :param str message: Error message.
+    :param int code: Error code (optional).
+    :param dict params: Additional parameters of the error (optional).
+    """
+
+    def __init__(
+        self,
+        message: str,
+        code: int | None = None,
+        params: Mapping[str, object] | None = None,
+    ) -> None:
+        """
+        Initialize the exception with its message, code and parameters.
+
+        :param str message: Error message.
+        :param int code: Error code (optional).
+        :param dict params: Additional parameters of the error (optional).
+        """
         self.message = message
         self.code = code
         self.params = params
         super().__init__(message)
 
-    def __str__(self):
-        '''
-        Devuelve una representación en cadena del error, proporcionando un contexto claro
-        del problema ocurrido. Esta representación incluye el prefijo "[BHExpress]",
-        seguido del código de error si está presente, y el mensaje de error.
+    def __str__(self) -> str:
+        """
+        Return a string representation of the error.
 
-        Si se especifica un código de error, el formato será:
+        The representation gives a clear context of the problem: it includes
+        the "[BHExpress]" prefix, followed by the error code if present, and
+        the error message.
+
+        If an error code is given, the format is:
         "[BHExpress] Error {code}: {message}"
 
-        Si no se especifica un código de error, el formato será:
+        If no error code is given, the format is:
         "[BHExpress] {message}"
 
-        :return: Una cadena que representa el error de una manera clara y concisa.
-        '''
+        :return: A string that represents the error in a clear and concise
+            way.
+        """
         if self.code is not None:
-            return '[BHExpress] Error %(code)s: %(message)s' % {
-                'code': self.code, 'message': self.message
-            }
-        else:
-            return '[BHExpress] %(message)s' % {'message': self.message}
+            return f'[BHExpress] Error {self.code}: {self.message}'
+        return f'[BHExpress] {self.message}'
 
-class ApiBase(ABC):
-    '''
-    Clase base para las clases que consumen la API (wrappers).
 
-    :param str api_token: Token de autenticación para la API.
-    :param str api_url: URL base para la API.
-    :param str api_version: Versión de la API.
-    :param bool api_raise_for_status: Si se debe lanzar una excepción
-    automáticamente para respuestas de error HTTP. Por defecto es True.
-    '''
+ApiException = ApiError
+"""Previous name of :class:`ApiError`, kept for compatibility."""
+
+
+class ApiBase:
+
+    """
+    Base class for the classes that consume the API (wrappers).
+
+    :param str api_token: Authentication token of the API. If not given, it
+        is taken from the BHEXPRESS_API_TOKEN environment variable.
+    :param str api_url: Base URL of the API. If not given, it is taken from
+        the BHEXPRESS_API_URL environment variable, or the default URL is
+        used.
+    :param str api_version: Version of the API. If not given, the default
+        version is used.
+    :param bool api_raise_for_status: Whether to raise an exception
+        automatically for HTTP error responses. Default is True.
+    """
 
     def __init__(
-            self,
-            api_token = None,
-            api_url = None,
-            api_version = None,
-            api_raise_for_status = True
-        ):
+        self,
+        api_token: str | None = None,
+        api_url: str | None = None,
+        api_version: str | None = None,
+        api_raise_for_status: bool = True,
+    ) -> None:
+        """
+        Initialize the API client used by the wrappers.
+
+        :param str api_token: Authentication token of the API.
+        :param str api_url: Base URL of the API.
+        :param str api_version: Version of the API.
+        :param bool api_raise_for_status: Whether to raise an exception
+            automatically for HTTP error responses.
+        """
         self.client = ApiClient(
             api_token,
             api_url,
             api_version,
-            api_raise_for_status
+            api_raise_for_status,
         )
+
+    @staticmethod
+    def _query(filtros: Mapping[str, object] | None) -> str:
+        """
+        Encode the filters as URL parameters (query string).
+
+        :param dict filtros: Filters to encode, or None.
+        :return: Encoded parameters, preceded by '?', or '' if there are no
+            filters.
+        :rtype: str
+        """
+        if not filtros:
+            return ''
+        return f'?{urlencode(filtros)}'
+
+    @staticmethod
+    def _json(response: requests.Response) -> dict[str, object]:
+        """
+        Return the JSON object of the API response.
+
+        :param requests.Response response: API response.
+        :return: JSON object of the response.
+        :rtype: dict
+        :raises ApiError: If the response is not JSON or not a JSON object.
+        """
+        try:
+            body: object = response.json()
+        except json.JSONDecodeError as error:
+            msg = (
+                'La respuesta de la API no es JSON válido '
+                f'(HTTP {response.status_code}).'
+            )
+            raise ApiError(msg) from error
+        if not _is_json_object(body):
+            msg = (
+                'La respuesta de la API no es un objeto JSON '
+                f'(HTTP {response.status_code}).'
+            )
+            raise ApiError(msg)
+        return body

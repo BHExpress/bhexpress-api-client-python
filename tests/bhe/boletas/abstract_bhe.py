@@ -1,59 +1,74 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
 
-from unittest import TestCase
+"""Base class of the BHE tests."""
+
+from datetime import UTC, datetime, timedelta
 from os import getenv
-from datetime import datetime, timedelta
-from bhexpress.api_client import ApiException
+from typing import ClassVar
+
+from bhexpress.api_client import ApiError
 from bhexpress.api_client.bhe.boletas import Boleta
+from tests.bhe.abstract_api import AbstractApi
 
-class AbstractBhe(TestCase):
-    '''
-    Clase abstracta para hacer pruebas a los servicios relacionados con gestión
-    de boletas de honorarios electrónicas.
-    '''
 
-    client = Boleta()
+class AbstractBhe(AbstractApi):
 
-    def _listar(self):
-        '''
-        Método protegido para listar BHEs.
-        '''
+    """
+    Abstract class to test the BHE services.
+
+    Creates the client of electronic fee receipts and lists the issued
+    BHEs.
+    """
+
+    client: ClassVar[Boleta]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Create the BHE client."""
+        super().setUpClass()
+        cls.client = Boleta()
+
+    def _listar(self) -> list[dict[str, object]]:
+        """
+        List the BHEs issued in a date range.
+
+        The start date is taken from the TEST_FECHA_DESDE environment
+        variable (format YYYY-MM-DD). If it is not set, the current date
+        minus 30 days is used. The end date is the current one.
+
+        :return: BHEs issued in the date range.
+        """
+        # Local date and time, with its time zone
+        ahora = datetime.now(UTC).astimezone()
+        fecha_desde = getenv(
+            'TEST_FECHA_DESDE',
+            (ahora - timedelta(days=30)).strftime('%Y-%m-%d'),
+        )
+        # Possible filters: periodo (YYYYMM), fecha_desde and fecha_hasta
+        # (YYYY-MM-DD).
+        filtros = {
+            'fecha_desde': fecha_desde,
+            'fecha_hasta': ahora.strftime('%Y-%m-%d'),
+        }
         try:
-            # Variable a utilizar en el diccionario de filtros.
-            # Obtiene la fecha desde la variable de entorno. Si no está definida,
-            # se obtiene la fecha actual menos 30 días.
-            fecha_desde = getenv(
-                'TEST_FECHA_DESDE', (
-                    datetime.now () - timedelta(days=30)
-                ).strftime('%Y-%m-%d')
-            )
-            # Diccionario de filtros. Variables posibles:
-            # periodo: fecha formato AAAAMM.
-            # fecha_desde: fecha de inicio de búsqueda, formato AAAA-MM-DD.
-            # fecha_hasta: fecha de fin de búsqueda, formato AAAA-MM-DD.
-            filtros = {
-                'fecha_desde': fecha_desde,
-                'fecha_hasta': datetime.now().strftime('%Y-%m-%d')
-            }
             boletas = self.client.listar(filtros)
-
-            return boletas
-        except ApiException as e:
-            self.fail('ApiException: %(e)s' % {'e': e})
+        except ApiError as e:
+            self.fail(f'ApiError: {e}')
+        return self._resultados(boletas)

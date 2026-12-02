@@ -1,57 +1,53 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
 
-from tests.bhe.boletas.abstract_bhe import AbstractBhe
+"""Tests of sending a BHE by email."""
+
 from os import getenv
-from bhexpress.api_client import ApiException
+
+from bhexpress.api_client import ApiError
+from tests.bhe.boletas.abstract_bhe import AbstractBhe
+
 
 class TestEnviarEmailBhe(AbstractBhe):
-    '''
-    Clase de pruebas para enviar una BHE a un correo.
-    '''
-    @classmethod
-    def setUpClass(cls):
-        # Variables base
-        cls.verbose = bool(int(getenv('TEST_VERBOSE', 0)))
-        # Correo destinatario. Se debe definir como variable de entorno.
-        cls.emailDestinatario = getenv('TEST_CORREO', 'correo@example.com').strip()
 
-    def testEnviarEmailBhe(self):
-        '''
-        Métodos de test que permite probar el recurso de envío de una BHE a un destinatario
-        por correo.
-        '''
-        # Obtención de listado de BHEs
-        listaBhes = self._listar()
+    """Test class to send a BHE to an email."""
 
-        # Si la lista está vacía, no se ejecutará la prueba.
-        if len(listaBhes['results']) <= 0:
-            print('testEnviarEmailBhe(): No se probó funcionalidad.')
+    def test_enviar_email_bhe(self) -> None:
+        """Test sending a BHE to a recipient by email."""
+        # Email of the recipient. It must be set as an environment variable.
+        email_destinatario = getenv(
+            'TEST_CORREO', 'correo@example.com',
+        ).strip()
+        lista_bhes = self._listar()
+        # If the list is empty, the test is not run.
+        if not lista_bhes:
+            print('test_enviar_email_bhe(): No se probó funcionalidad.')
             return
-        numeroBhe = listaBhes['results'][0]['numero']
+        numero_bhe = self._identificador(lista_bhes[0], 'numero')
 
         try:
-            email = self.client.email(numeroBhe, self.emailDestinatario)
+            email = self.client.email(numero_bhe, email_destinatario)
+        except ApiError as e:
+            self.fail(f'ApiError: {e}')
 
-            self.assertIsNotNone(numeroBhe)
+        self.assertTrue(email)
 
-            if self.verbose:
-                print('\ntestEnviarEmailBhe(): email', email,'\n')
-        except ApiException as e:
-            self.fail('ApiException: %(e)s' % {'e': e})
+        if self.verbose:
+            print('\ntest_enviar_email_bhe(): email', email, '\n')

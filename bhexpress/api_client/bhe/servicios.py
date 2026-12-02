@@ -1,72 +1,70 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
+
+"""Wrapper for the provided services resources of the API."""
+
+from collections.abc import Mapping
 
 from .. import ApiBase
-from urllib.parse import urlencode
+
 
 class Servicios(ApiBase):
-    '''
-    Módulo que permite listar servicios provistos que estén registrados en la
-    cuenta de BHExpress, u obtener su detalle.
 
-    :param str api_token: Token de autenticación del usuario. Si no se proporciona,
-    se intentará obtener de una variable de entorno.
-    :param str api_url: URL base de la API. Si no se proporciona, se usará
-    una URL por defecto.
-    :param str api_version: Versión de la API. Si no se proporciona, se usará
-    una versión por defecto.
-    :param bool api_raise_for_status: Si se debe lanzar una excepción automáticamente
-    para respuestas de error HTTP. Por defecto es True.
-    '''
+    """
+    List provided services and get their detail.
 
-    def __init__(self):
-        super().__init__()
+    The services are the ones registered in the BHExpress account.
 
-    def servicios(self):
-        '''
-        Recurso que permite listar todos los servicios provistos de manera paginada.
+    :param str api_token: Authentication token of the user. If not given,
+        it is taken from the BHEXPRESS_API_TOKEN environment variable.
+    :param str api_url: Base URL of the API. If not given, it is taken from
+        the BHEXPRESS_API_URL environment variable, or the default URL is
+        used.
+    :param str api_version: Version of the API. If not given, the default
+        version is used.
+    :param bool api_raise_for_status: Whether to raise an exception
+        automatically for HTTP error responses. Default is True.
+    """
 
-        :return: Respuesta JSON con el listado de servicios provistos.
+    def servicios(self) -> dict[str, object]:
+        """
+        Get the paginated list of every provided service.
+
+        :return: JSON response with the list of provided services.
         :rtype: dict
-        '''
-        url = '/bhe/servicios'
+        """
+        return self._json(self.client.get('/bhe/servicios'))
 
-        response = self.client.get(url)
+    def detalle_servicio(
+        self,
+        codigo: int | str,
+        filtros: Mapping[str, object] | None = None,
+    ) -> dict[str, object]:
+        """
+        Get the detail of a specific service.
 
-        return response.json()
+        The service is looked up by its code and other filters.
 
-    def detalleServicio(self, codigo, filtros = {}):
-        '''
-        Recurso que permite obtener el detalle de un servicio específico a partir
-        de su código y otros filtros.
-
-        :param str codigo: Código del servicio.
-        :param dict filtros: Filtros adicionales (opcional).
-        :return: Respuesta JSON con el detalle del servicio buscado.
+        :param str codigo: Code of the service.
+        :param dict filtros: Additional filters (optional).
+        :return: JSON response with the detail of the service.
         :rtype: dict
-        '''
-        url = '/bhe/servicios/%(codigo)s' % {'codigo': codigo}
-
-        if len(filtros) > 0:
-            queryString = urlencode(filtros)
-            url += '?%(queryString)s' % {'queryString': queryString}
-
-        response = self.client.get(url)
-
-        return response.json()
+        """
+        url = f'/bhe/servicios/{codigo}{self._query(filtros)}'
+        return self._json(self.client.get(url))

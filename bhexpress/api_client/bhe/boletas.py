@@ -1,171 +1,160 @@
 #
-# BHExpress: Cliente de API en Python.
+# BHExpress: Python API Client.
 # Copyright (C) BHExpress <https://www.bhexpress.cl>
 #
-# Este programa es software libre: usted puede redistribuirlo y/o modificarlo
-# bajo los términos de la GNU Lesser General Public License (LGPL) publicada
-# por la Fundación para el Software Libre, ya sea la versión 3 de la Licencia,
-# o (a su elección) cualquier versión posterior de la misma.
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU Lesser General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or (at your
+# option) any later version.
 #
-# Este programa se distribuye con la esperanza de que sea útil, pero SIN
-# GARANTÍA ALGUNA; ni siquiera la garantía implícita MERCANTIL o de APTITUD
-# PARA UN PROPÓSITO DETERMINADO. Consulte los detalles de la GNU Lesser General
-# Public License (LGPL) para obtener una información más detallada.
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+# License for more details.
 #
-# Debería haber recibido una copia de la GNU Lesser General Public License
-# (LGPL) junto a este programa. En caso contrario, consulte
-# <http://www.gnu.org/licenses/lgpl.html>.
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program. If not, see
+# <https://www.gnu.org/licenses/lgpl.html>.
 #
+
+"""Wrapper for the electronic fee receipt (BHE) resources of the API."""
+
+from collections.abc import Mapping
 
 from .. import ApiBase
-from urllib.parse import urlencode
+
 
 class Boleta(ApiBase):
-    '''
-    Módulo que permite gestionar BHEs emitidas y calcular montos brutos y líquidos.
 
-    :param str api_token: Token de autenticación del usuario. Si no se proporciona,
-    se intentará obtener de una variable de entorno.
-    :param str api_url: URL base de la API. Si no se proporciona, se usará
-    una URL por defecto.
-    :param str api_version: Versión de la API. Si no se proporciona, se usará
-    una versión por defecto.
-    :param bool api_raise_for_status: Si se debe lanzar una excepción automáticamente
-    para respuestas de error HTTP. Por defecto es True.
-    '''
+    """
+    Manage issued BHEs and calculate amounts.
 
-    def __init__(self):
-        super().__init__()
+    Lists, gets the detail, issues, downloads the PDF, sends by email and
+    cancels BHEs, and calculates gross and net amounts.
 
-    def listar(self, filtros = {}):
-        '''
-        Recurso que permite obtener el listado paginado de boletas de honorarios
-        electrónicas emitidas.
+    :param str api_token: Authentication token of the user. If not given,
+        it is taken from the BHEXPRESS_API_TOKEN environment variable.
+    :param str api_url: Base URL of the API. If not given, it is taken from
+        the BHEXPRESS_API_URL environment variable, or the default URL is
+        used.
+    :param str api_version: Version of the API. If not given, the default
+        version is used.
+    :param bool api_raise_for_status: Whether to raise an exception
+        automatically for HTTP error responses. Default is True.
+    """
 
-        :param dict filtros: Filtros de búsqueda.
-        :return: Respuesta JSON con el listado de boletas emitidas.
+    def listar(
+        self,
+        filtros: Mapping[str, object] | None = None,
+    ) -> dict[str, object]:
+        """
+        Get the paginated list of the issued BHEs.
+
+        :param dict filtros: Search filters (optional), for example
+            ``periodo`` (YYYYMM), ``fecha_desde`` and ``fecha_hasta``
+            (YYYY-MM-DD).
+        :return: JSON response with the list of issued BHEs.
         :rtype: dict
-        :exception ApiException: Arroja un error cuando los filtros son incorrectos,
-        o cuando hay error de conexión.
-        '''
-        url = '/bhe/boletas'
-        query = {}
+        :raises ApiError: If the filters are wrong, there is a connection
+            error or the response is not a JSON object.
+        """
+        url = f'/bhe/boletas{self._query(filtros)}'
+        return self._json(self.client.get(url))
 
-        if len(filtros) > 0:
-            query_string = urlencode(query)
-            url += '?%(query)s' % {'url': url, 'query': query_string}
+    def detalle(self, numero_bhe: int | str) -> dict[str, object]:
+        """
+        Get the detail of an issued BHE.
 
-        response = self.client.get(url)
-
-        return response.json()
-
-    def detalle(self, numeroBhe):
-        '''
-        Recurso que permite obtener el detalle de una boleta de honorarios
-        electrónica emitida.
-
-        :param int numeroBhe: Número de BHE a consultar.
-        :return: Respuesta JSON con el detalle de la boleta emitida.
+        :param int numero_bhe: Number of the BHE to look up.
+        :return: JSON response with the detail of the issued BHE.
         :rtype: dict
-        '''
-        url = '/bhe/boletas/%(numeroBhe)s' % {'numeroBhe': numeroBhe}
+        """
+        url = f'/bhe/boletas/{numero_bhe}'
+        return self._json(self.client.get(url))
 
-        response = self.client.get(url)
+    def emitir(self, boleta: Mapping[str, object]) -> dict[str, object]:
+        """
+        Issue a new electronic fee receipt (BHE).
 
-        return response.json()
-
-    def emitir(self, boleta):
-        '''
-        Emite una nueva Boleta de Honorarios Electrónica.
-
-        :param dict boleta: Información detallada de la boleta a emitir.
-        :return: Respuesta JSON con el encabezado y detalle de la boleta emitida.
+        :param dict boleta: Detailed information of the BHE to issue.
+        :return: JSON response with the header and detail of the issued BHE.
         :rtype: dict
-        '''
-        response = self.client.post('/bhe/emitir', data = boleta)
+        """
+        return self._json(self.client.post('/bhe/emitir', data=boleta))
 
-        return response.json()
+    def pdf(self, numero_bhe: int | str) -> bytes:
+        """
+        Get the PDF of an issued BHE.
 
-    def pdf(self, numero_bhe):
-        '''
-        Obtiene el PDF de una BHE emitida.
-
-        :param int numero_bhe: Número de la BHE registrada en BHExpress.
-        :return: Contenido del PDF de la BHE.
+        :param int numero_bhe: Number of the BHE registered in BHExpress.
+        :return: Content of the PDF of the BHE.
         :rtype: bytes
-        '''
-        url = '/bhe/pdf/%(bhe)s' % {'bhe': numero_bhe}
-
+        """
+        url = f'/bhe/pdf/{numero_bhe}'
         return self.client.get(url).content
 
-    def email(self, numero_bhe, email):
-        '''
-        Envía por correo electrónico una BHE.
+    def email(self, numero_bhe: int | str, email: str) -> dict[str, object]:
+        """
+        Send a BHE by email.
 
-        :param str numero_bhe: Número de la BHE registrada en BHExpress.
-        :param str email: Correo del destinatario.
-        :return: Respuesta JSON con la confirmación del envío del email.
+        :param int numero_bhe: Number of the BHE registered in BHExpress.
+        :param str email: Email of the recipient.
+        :return: JSON response with the confirmation of the email sending.
         :rtype: dict
-        '''
-        url = '/bhe/email/%(bhe)s' % {'bhe': numero_bhe}
+        """
+        url = f'/bhe/email/{numero_bhe}'
         body = {
             'destinatario': {
-                'email': email
-            }
+                'email': email,
+            },
         }
+        return self._json(self.client.post(url, data=body))
 
-        response = self.client.post(url, data = body)
+    def anular(self, numero_bhe: int | str, causa: int) -> dict[str, object]:
+        """
+        Cancel a specific BHE.
 
-        return response.json()
-
-    def anular(self, numero_bhe, causa):
-        '''
-        Anula una BHE específica.
-
-        :param str numero_bhe: Número de la BHE registrada en BHExpress.
-        :param int causa: Causa de la anulación de la BHE.
-        :return: Respuesta JSON con el encabezado de la boleta anulada.
+        :param int numero_bhe: Number of the BHE registered in BHExpress.
+        :param int causa: Reason for cancelling the BHE.
+        :return: JSON response with the header of the cancelled BHE.
         :rtype: dict
-        '''
-        url = '/bhe/anular/%(bhe)s' % {'bhe': numero_bhe}
+        """
+        url = f'/bhe/anular/{numero_bhe}'
         body = {
-            'causa': causa
+            'causa': causa,
         }
+        return self._json(self.client.post(url, data=body))
 
-        response = self.client.post(url, data = body)
+    def monto_liquido(
+        self,
+        bruto: int,
+        periodo: int | str,
+    ) -> dict[str, object]:
+        """
+        Calculate the net amount from a gross amount.
 
-        return response.json()
-
-    def montoLiquido(self, bruto, periodo):
-        '''
-        Recurso que permite calcular el monto líquido a partir de un monto bruto.
-
-        :param int bruto: Monto bruto a convertir.
-        :param str periodo: Periodo donde buscar. Formato "AAAAMM".
-        :return: Respuesta JSON con los montos calculados, retenciones, tasas y periodos.
+        :param int bruto: Gross amount to convert.
+        :param str periodo: Period to use. Format "YYYYMM".
+        :return: JSON response with the calculated amounts, withholdings,
+            rates and periods.
         :rtype: dict
-        '''
-        url = '/bhe/liquido/%(bruto)s/%(periodo)s' % {
-            'bruto': bruto, 'periodo': periodo
-        }
+        """
+        url = f'/bhe/liquido/{bruto}/{periodo}'
+        return self._json(self.client.get(url))
 
-        response = self.client.get(url)
+    def monto_bruto(
+        self,
+        liquido: int,
+        periodo: int | str,
+    ) -> dict[str, object]:
+        """
+        Calculate the gross amount from a net amount.
 
-        return response.json()
-
-    def montoBruto(self, liquido, periodo):
-        '''
-        Recurso que permite calcular el monto bruto a partir de un monto líquido.
-
-        :param int liquido: Monto liquido a convertir.
-        :param str periodo: Periodo donde buscar. Formato "AAAAMM".
-        :return: Respuesta JSON con los montos calculados, retenciones, tasas y periodos.
+        :param int liquido: Net amount to convert.
+        :param str periodo: Period to use. Format "YYYYMM".
+        :return: JSON response with the calculated amounts, withholdings,
+            rates and periods.
         :rtype: dict
-        '''
-        url = '/bhe/bruto/%(liquido)s/%(periodo)s' % {
-            'liquido': liquido, 'periodo': periodo
-        }
-
-        response = self.client.get(url)
-
-        return response.json()
+        """
+        url = f'/bhe/bruto/{liquido}/{periodo}'
+        return self._json(self.client.get(url))

@@ -19,7 +19,6 @@
 
 """Tests of downloading the PDF of a BHE."""
 
-from os import getenv
 from pathlib import Path
 
 from bhexpress.api_client import ApiError
@@ -33,12 +32,11 @@ class TestDescargarPdfBhe(AbstractBhe):
     def test_descargar_pdf_bhe(self) -> None:
         """Test the download of the PDF of an issued BHE."""
         # RUT of the issuer, needed for the name of the PDF file.
-        emisor_rut = getenv('BHEXPRESS_EMISOR_RUT', '').strip()
+        emisor_rut = self._variable('BHEXPRESS_EMISOR_RUT')
         lista_bhes = self._listar()
         # If the list is empty, the test is not run.
         if not lista_bhes:
-            print('test_descargar_pdf_bhe(): No se probó funcionalidad.')
-            return
+            self.skipTest('No hay BHEs para probar.')
         numero_bhe = self._identificador(lista_bhes[0], 'numero')
 
         try:

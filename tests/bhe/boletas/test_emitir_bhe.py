@@ -20,7 +20,6 @@
 """Tests of issuing a BHE."""
 
 from datetime import UTC, datetime
-from os import getenv
 
 from bhexpress.api_client import ApiError
 from tests.bhe.boletas.abstract_bhe import AbstractBhe
@@ -33,7 +32,7 @@ class TestEmitirBhe(AbstractBhe):
     def test_emitir_bhe(self) -> None:
         """Test issuing a BHE to a generic recipient."""
         # RUT of the issuer, needed to issue the BHE.
-        rut_emisor = getenv('BHEXPRESS_EMISOR_RUT', '').strip()
+        rut_emisor = self._variable('BHEXPRESS_EMISOR_RUT')
         # Issue date of the BHE (local date).
         fecha_emision = datetime.now(UTC).astimezone().strftime('%Y-%m-%d')
         # Data of the BHE to issue.

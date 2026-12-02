@@ -19,7 +19,6 @@
 
 """Tests of sending a BHE by email."""
 
-from os import getenv
 
 from bhexpress.api_client import ApiError
 from tests.bhe.boletas.abstract_bhe import AbstractBhe
@@ -31,15 +30,12 @@ class TestEnviarEmailBhe(AbstractBhe):
 
     def test_enviar_email_bhe(self) -> None:
         """Test sending a BHE to a recipient by email."""
-        # Email of the recipient. It must be set as an environment variable.
-        email_destinatario = getenv(
-            'TEST_CORREO', 'correo@example.com',
-        ).strip()
+        # Email of the recipient: the test is skipped if it is not set.
+        email_destinatario = self._variable('TEST_CORREO')
         lista_bhes = self._listar()
         # If the list is empty, the test is not run.
         if not lista_bhes:
-            print('test_enviar_email_bhe(): No se probó funcionalidad.')
-            return
+            self.skipTest('No hay BHEs para probar.')
         numero_bhe = self._identificador(lista_bhes[0], 'numero')
 
         try:

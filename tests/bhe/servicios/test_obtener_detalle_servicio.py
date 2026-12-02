@@ -49,11 +49,7 @@ class TestObtenerDetalleServicio(AbstractApi):
             servicios = self._resultados(self.client.servicios())
             # If the list is empty, the test is not run.
             if not servicios:
-                print(
-                    'test_obtener_detalle_servicio(): '
-                    'No se probó funcionalidad.',
-                )
-                return
+                self.skipTest('No hay servicios para probar.')
             # Code of one of the services.
             codigo = self._identificador(servicios[0], 'codigo')
 

@@ -44,11 +44,7 @@ class TestObtenerDetalleReceptor(AbstractApi):
             receptores = self._resultados(self.client.receptores())
             # If the list is empty, the test is not run.
             if not receptores:
-                print(
-                    'test_obtener_detalle_receptor(): '
-                    'No se probó funcionalidad.',
-                )
-                return
+                self.skipTest('No hay receptores para probar.')
             # RUT of one of the recipients.
             receptor_rut = self._identificador(receptores[0], 'rut')
 

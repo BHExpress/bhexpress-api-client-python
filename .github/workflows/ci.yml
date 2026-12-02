@@ -33,12 +33,9 @@ jobs:
         run: make check PYTHON=python
 
   test:
-    # The tests use the real API with the repository secrets, which are not
-    # available in pull requests from forks.
-    if: >-
-      github.event_name == 'push'
-      || github.event.pull_request.head.repo.full_name == github.repository
-
+    # The tests that use the real API need the repository secrets. Without
+    # them (e.g. pull requests from forks) those tests are skipped and the
+    # tests without network still run.
     runs-on: ubuntu-latest
 
     strategy:

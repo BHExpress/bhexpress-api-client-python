@@ -21,7 +21,15 @@
 
 from os import getenv
 from typing import ClassVar, TypeGuard
-from unittest import TestCase
+from unittest import SkipTest, TestCase
+
+# Environment variables that the client needs to use the API.
+_VARIABLES_API = ('BHEXPRESS_API_TOKEN', 'BHEXPRESS_EMISOR_RUT')
+
+
+def _faltantes(*nombres: str) -> list[str]:
+    """Return the environment variables that are not set or are empty."""
+    return [nombre for nombre in nombres if not getenv(nombre, '').strip()]
 
 
 def _es_lista(valor: object) -> TypeGuard[list[object]]:
@@ -39,17 +47,43 @@ class AbstractApi(TestCase):
     """
     Base class of the tests that consume the BHExpress API.
 
-    Reads the TEST_VERBOSE environment variable and provides methods to
-    check the API responses.
+    The tests are skipped if the environment variables that the client
+    needs (BHEXPRESS_API_TOKEN and BHEXPRESS_EMISOR_RUT) are not set. Reads
+    the TEST_VERBOSE environment variable and provides methods to check the
+    API responses.
     """
 
     verbose: ClassVar[bool]
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Read whether the API responses must be shown."""
+        """
+        Skip the tests if the API variables are missing.
+
+        Also reads whether the API responses must be shown.
+
+        :raises unittest.SkipTest: If an environment variable that the
+            client needs is not set.
+        """
         super().setUpClass()
+        faltantes = _faltantes(*_VARIABLES_API)
+        if faltantes:
+            msg = f'Faltan variables de entorno: {", ".join(faltantes)}'
+            raise SkipTest(msg)
         cls.verbose = bool(int(getenv('TEST_VERBOSE', '0')))
+
+    def _variable(self, nombre: str) -> str:
+        """
+        Return the value of an environment variable that a test needs.
+
+        The test is skipped if the variable is not set.
+
+        :param str nombre: Name of the environment variable.
+        :return: Value of the variable, without surrounding spaces.
+        """
+        if _faltantes(nombre):
+            self.skipTest(f'Falta la variable de entorno: {nombre}')
+        return getenv(nombre, '').strip()
 
     def _resultados(
         self,

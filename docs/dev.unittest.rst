@@ -6,7 +6,8 @@ Unit tests
   file. Copy ``tests/test.env_dist`` to ``tests/test.env`` and fill in the
   required variables.
 
-Before starting, you must set at least the following environment variables:
+The tests that use the API need at least the following environment
+variables:
 
 .. code:: shell
 
@@ -18,8 +19,11 @@ Optionally, ``TEST_VERBOSE=1`` shows the API responses on screen, and
 ``TEST_FECHA_DESDE`` (format ``YYYY-MM-DD``) sets the start date used to
 list BHEs (by default, the current date minus 30 days).
 
-The tests in ``tests/api_client`` do not connect to the API: they simulate
-the responses, so they do not need ``test.env``.
+If ``BHEXPRESS_API_TOKEN`` or ``BHEXPRESS_EMISOR_RUT`` is not set (or is
+empty), the tests that use the API are skipped, and so is any test whose
+own variable is not set. The tests in ``tests/api_client`` do not connect
+to the API: they simulate the responses, so they always run and do not
+need ``test.env``.
 
 Development environment
 -----------------------

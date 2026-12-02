@@ -32,8 +32,7 @@ class TestObtenerDetalleBhe(AbstractBhe):
         lista_bhes = self._listar()
         # If the list is empty, the test is not run.
         if not lista_bhes:
-            print('test_obtener_detalle_bhe(): No se probó funcionalidad.')
-            return
+            self.skipTest('No hay BHEs para probar.')
         numero_bhe = self._identificador(lista_bhes[0], 'numero')
 
         try:

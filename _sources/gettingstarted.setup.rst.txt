@@ -1,12 +1,12 @@
-Configuración
-=============
+Setup
+=====
 
-Se recomienda ver los ejemplos para más detalles. Lo que se muestra aquí es solo
-una idea muy resumida:
+See the examples for more details. What is shown here is only a brief
+overview.
 
-Lo más simple, y recomendado, es usar una variable de entorno con el
-`token del usuario <https://bhexpress.cl/usuarios/perfil#token>`_,
-el cual será reconocida automáticamente por el cliente:
+The simplest and recommended way is to use an environment variable with the
+`user token <https://app.bhexpress.cl/usuarios/perfil#token>`_, which the
+client reads automatically:
 
 .. code:: python
 
@@ -17,24 +17,35 @@ el cual será reconocida automáticamente por el cliente:
     boletas = client.listar()
     print(boletas)
 
-Lo que hizo el ejemplo anterior es listar boletas emitidas en un resultado e imprimir dicho resultado en consola.
+The previous example lists the issued BHEs and prints the result on the
+console.
 
-Variables de entorno
---------------------
+The token, the URL and the API version can also be given when creating the
+client, instead of using environment variables:
 
-La aplicación y las pruebas hacen uso de variables de entornos. Si quieres usar
-estos, debes tenerlas creadas. En Windows 10 se hace con:
+.. code:: python
+
+    client = Boleta(api_token='your-token', api_url='https://app.bhexpress.cl')
+
+Environment variables
+---------------------
+
+The library and the tests use environment variables. On Windows they are set
+with:
 
 .. code:: shell
 
-    set BHEXPRESS_API_URL="https://bhexpress.cl"
-    set BHEXPRESS_API_TOKEN="" # aquí el token obtenido en https://bhexpress.cl/usuarios/perfil#token
-    set BHEXPRESS_EMISOR_RUT="" # aquí el RUT del emisor de las BHE
+    set BHEXPRESS_API_URL="https://app.bhexpress.cl"
+    set BHEXPRESS_API_TOKEN="" # the token from https://app.bhexpress.cl/usuarios/perfil#token
+    set BHEXPRESS_EMISOR_RUT="" # the RUT of the issuer of the BHEs
 
-Ejemplo de definición de variables de entorno en la consola de Linux:
+On Linux and macOS:
 
 .. code:: shell
 
-    export BHEXPRESS_API_URL="https://bhexpress.cl"
-    export BHEXPRESS_API_TOKEN="" # aquí el token obtenido en https://bhexpress.cl/usuarios/perfil#token
-    export BHEXPRESS_EMISOR_RUT="" # aquí el RUT del emisor de las BHE
+    export BHEXPRESS_API_URL="https://app.bhexpress.cl"
+    export BHEXPRESS_API_TOKEN="" # the token from https://app.bhexpress.cl/usuarios/perfil#token
+    export BHEXPRESS_EMISOR_RUT="" # the RUT of the issuer of the BHEs
+
+``BHEXPRESS_API_URL`` is optional: by default ``https://app.bhexpress.cl`` is
+used.

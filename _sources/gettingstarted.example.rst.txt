@@ -1,36 +1,36 @@
-Ejemplo
+Example
 =======
 
-Para utilizar el cliente de API de BHExpress, deberás tener definido el token de API y el RUT del emisor como variables de entorno.
+To use the BHExpress API client, you must set the API token and the RUT of the issuer as environment variables.
 
 .. seealso::
-    Para más información sobre este paso, referirse al la guía en Configuración.
+    For more information about this step, see the Setup guide.
 
-El siguiente es un ejemplo básico de cómo emitir una BHE utilizando el cliente de API.
+The following is a basic example of how to issue a BHE using the API client.
 
 .. code-block:: python
 
-    # Importaciones del cliente de API de BHExpress
+    # Imports of the BHExpress API client
     from datetime import datetime
-    from bhexpress.api_client import ApiException
+    from bhexpress.api_client import ApiError
     from bhexpress.api_client.bhe.boletas import Boleta
 
-    # Instancia de cliente.
-    cls.client = Boleta()
-    # RUT del emisor.
-    rutEmisor = "12345678-9"
-    # Fecha de emisión de BHE.
-    fechaEmis = datetime.now().strftime('%Y-%m-%d')
+    # Client instance.
+    client = Boleta()
+    # RUT of the issuer.
+    rut_emisor = "12345678-9"
+    # Issue date of the BHE.
+    fecha_emision = datetime.now().strftime('%Y-%m-%d')
 
-    # Datos de la boleta a ser emitida.
+    # Data of the BHE to issue.
     datos = {
         'Encabezado': {
             'IdDoc': {
-                'FchEmis': fechaEmis,
+                'FchEmis': fecha_emision,
                 'TipoRetencion': 1
             },
             'Emisor': {
-                'RUTEmisor': rutEmisor
+                'RUTEmisor': rut_emisor
             },
             'Receptor': {
                 'RUTRecep': '66666666-6',
@@ -68,12 +68,14 @@ El siguiente es un ejemplo básico de cómo emitir una BHE utilizando el cliente
         ]
     }
 
-    # Respuesta de solicitud HTTP (POST) de emisión de boleta.
-    response =  client.emitir(datos)
-
-    # Despliegue del resultado.
-    print("\nEMISION BOLETA: \n")
-    print("\nEmitir BHE ejemplo: ", response, "\n")
+    # Response of the HTTP request (POST) that issues the BHE.
+    try:
+        response = client.emitir(datos)
+    except ApiError as error:
+        print(error)
+    else:
+        # Show the result.
+        print("Issued BHE:", response)
 
 .. seealso::
-    Para saber más sobre los parámetros posibles y el cómo consumir las API, referirse a la `documentación de BHExpress. <https://developers.bhexpress.cl/>`_
+    To learn more about the possible parameters and how to consume the API, see the `BHExpress documentation <https://www.bhexpress.cl/docs/api>`_.

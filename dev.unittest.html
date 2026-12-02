@@ -1,27 +1,28 @@
-
-
 <!DOCTYPE html>
-<html class="writer-html5" lang="es" data-content_root="./">
+<html class="writer-html5" lang="en" data-content_root="./">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pruebas Unitarias &mdash; documentación de bhexpress - 1.0.1</title>
+  <title>Unit tests &mdash; bhexpress 3.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
 
   
-      <script src="_static/jquery.js?v=5d32c60e"></script>
-      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=92bc2f6d"></script>
-      <script src="_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-      <script src="_static/translations.js?v=f85f4cfb"></script>
+  <!--[if lt IE 9]>
+    <script src="_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="_static/jquery.js?v=5d32c60e"></script>
+        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="_static/documentation_options.js?v=acc74ff5"></script>
+        <script src="_static/doctools.js?v=9a2dae69"></script>
+        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
-    <link rel="index" title="Índice" href="genindex.html" />
-    <link rel="search" title="Búsqueda" href="search.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="bhexpress" href="modules.html" />
-    <link rel="prev" title="Desarrollo" href="dev.index.html" /> 
+    <link rel="prev" title="Development" href="dev.index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -37,16 +38,16 @@
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
-    <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" />
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
     <input type="hidden" name="check_keywords" value="yes" />
     <input type="hidden" name="area" value="default" />
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="gettingstarted.index.html">Empezando</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="dev.index.html">Desarrollo</a><ul class="current">
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Pruebas Unitarias</a></li>
+<li class="toctree-l1"><a class="reference internal" href="gettingstarted.index.html">Getting started</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="dev.index.html">Development</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Unit tests</a></li>
 </ul>
 </li>
 </ul>
@@ -69,10 +70,10 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="dev.index.html">Desarrollo</a></li>
-      <li class="breadcrumb-item active">Pruebas Unitarias</li>
+          <li class="breadcrumb-item"><a href="dev.index.html">Development</a></li>
+      <li class="breadcrumb-item active">Unit tests</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="_sources/dev.unittest.rst.txt" rel="nofollow"> Ver código fuente de la página</a>
+            <a href="_sources/dev.unittest.rst.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
@@ -80,95 +81,93 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="pruebas-unitarias">
-<h1>Pruebas Unitarias<a class="headerlink" href="#pruebas-unitarias" title="Link to this heading"></a></h1>
-<p>Las pruebas utilizan un archivo llamado <cite>test.env</cite>, que sirve para definir todas las variables de entorno
-necesarias para ejecutar estas pruebas. Las pruebas se crearon para probar los ejemplos vistos previamente
-en el capítulo <cite>Ejemplos</cite>.</p>
-<p>Estas pruebas utilizan <cite>unittest</cite>, se ejecutan con el archivo <cite>run.py</cite>, y dependiendo de cómo se configure
-<cite>test.env</cite>, se pueden omitir ciertas pruebas. Asegúrate de definir <cite>BHEXPRESS_API_URL</cite>, <cite>BHEXPRESS_API_TOKEN</cite>
-y <cite>BHEXPRESS_EMISOR_RUT</cite> en <cite>test.env</cite>, o no podrás efectuar las pruebas.</p>
-<p>Para ejecutar las pruebas unitarias, debes ejecutar el siguiente código en consola desde la raíz del proyecto:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>tests/run.py
+  <section id="unit-tests">
+<h1>Unit tests<a class="headerlink" href="#unit-tests" title="Link to this heading"></a></h1>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>The tests read their environment variables from the <code class="docutils literal notranslate"><span class="pre">tests/test.env</span></code>
+file. Copy <code class="docutils literal notranslate"><span class="pre">tests/test.env_dist</span></code> to <code class="docutils literal notranslate"><span class="pre">tests/test.env</span></code> and fill in the
+required variables.</p>
+</div>
+<p>The tests that use the API need at least the following environment
+variables:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="nv">BHEXPRESS_API_URL</span><span class="o">=</span><span class="s2">"https://app.bhexpress.cl"</span>
+<span class="nv">BHEXPRESS_API_TOKEN</span><span class="o">=</span><span class="s2">"your-token"</span>
+<span class="nv">BHEXPRESS_EMISOR_RUT</span><span class="o">=</span><span class="s2">"12345678-9"</span>
 </pre></div>
 </div>
-<p>Si quieres ejecutar una prueba específica, deberás especificar el nombre y ruta:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>tests/run.py<span class="w"> </span>bhe.boletas.test_emitir_bhe
+<p>Optionally, <code class="docutils literal notranslate"><span class="pre">TEST_VERBOSE=1</span></code> shows the API responses on screen, and
+<code class="docutils literal notranslate"><span class="pre">TEST_FECHA_DESDE</span></code> (format <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span></code>) sets the start date used to
+list BHEs (by default, the current date minus 30 days).</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">BHEXPRESS_API_TOKEN</span></code> or <code class="docutils literal notranslate"><span class="pre">BHEXPRESS_EMISOR_RUT</span></code> is not set (or is
+empty), the tests that use the API are skipped, and so is any test whose
+own variable is not set. The tests in <code class="docutils literal notranslate"><span class="pre">tests/api_client</span></code> do not connect
+to the API: they simulate the responses, so they always run and do not
+need <code class="docutils literal notranslate"><span class="pre">test.env</span></code>.</p>
+<section id="development-environment">
+<h2>Development environment<a class="headerlink" href="#development-environment" title="Link to this heading"></a></h2>
+<p>Python 3.11 or later is required. The following command creates the <code class="docutils literal notranslate"><span class="pre">venv</span></code>
+virtual environment with the package and the development tools (<code class="docutils literal notranslate"><span class="pre">dev</span></code>
+group of <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>install-dev
 </pre></div>
 </div>
-<p>Para ejecutar otros ejemplos, debes reemplazar <cite>test_emitir_bhe</cite> por el nombre de alguna de las otras pruebas descritas posteriormente. Además, si quieres ejecutar un test dentro de otra carpeta, como por ejemplo en <cite>servicios</cite>, deberás ejecutar el siguiente comando:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>tests/run.py<span class="w"> </span>bhe.servicios.test_listar_servicios
+<p>By default the environment is created with <code class="docutils literal notranslate"><span class="pre">python3.15</span></code>. To use another
+version, give it when creating the environment, for example
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">install-dev</span> <span class="pre">PYTHON=python3.11</span></code>. If a <code class="docutils literal notranslate"><span class="pre">venv</span></code> with a Python version
+earlier than 3.11 already exists, remove it first with <code class="docutils literal notranslate"><span class="pre">rm</span> <span class="pre">-rf</span> <span class="pre">venv</span></code>.</p>
+</section>
+<section id="code-checks">
+<h2>Code checks<a class="headerlink" href="#code-checks" title="Link to this heading"></a></h2>
+<p>The code is checked with Ruff, mypy and pyright in strict mode:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>check
 </pre></div>
 </div>
-<p>A continuación se detallarán instrucciones de cómo probar el cliente de API de Python:</p>
-<ul class="simple">
-<li><dl class="simple">
-<dt><cite>testListarBhe()</cite>:</dt><dd><ul>
-<li><p>Prueba que permite obtener un listado de todas las boletas emitidas a través de BHExpress usando algunos filtros.</p></li>
-<li><p>Variables necesarias: <cite>Ninguna</cite></p></li>
-<li><p>Ejecución: <cite>python3 tests/run.py bhe.boletas.test_listar_bhe</cite></p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><cite>testEmitirBhe()</cite>:</dt><dd><ul>
-<li><p>Prueba que permite emitir una BHE a un receptor.</p></li>
-<li><p>Variables necesarias: <cite>BHEXPRESS_EMISOR_RUT</cite></p></li>
-<li><p>Ejecución: <cite>python3 tests/run.py bhe.boletas.test_listar_bhe</cite></p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><cite>testDescargarPdfBhe()</cite>:</dt><dd><ul>
-<li><p>Prueba que permite obtener una BHE y convertirla a un PDF.</p></li>
-<li><p>Variables necesarias: <cite>BHEXPRESS_EMISOR_RUT</cite></p></li>
-<li><p>Ejecución: <cite>python3 tests/run.py bhe.boletas.test_descargar_pdf_bhe</cite></p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><cite>testListarReceptores()</cite>:</dt><dd><ul>
-<li><p>Prueba que permite obtener un listado de receptores con los que el usuario ya haya interactuado (enviándoles BHEs).</p></li>
-<li><p>Variables necesarias: <cite>Ninguna</cite></p></li>
-<li><p>Ejecución: <cite>python3 tests/run.py bhe.receptores.test_listar_receptores</cite></p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><cite>testListarServicios()</cite>:</dt><dd><ul>
-<li><p>Prueba que permite obtener un listado de servicios provistos que el usuario haya registrado en su cuenta BHExpress.</p></li>
-<li><p>Variables necesarias: <cite>Ninguna</cite></p></li>
-<li><p>Ejecución: <cite>python3 tests/run.py bhe.servicios.test_listar_servicios</cite></p></li>
-</ul>
-</dd>
-</dl>
-</li>
-</ul>
-<p>Las <cite>variables necesarias</cite> son aquellas variables que se necesitan para ejecutar las pruebas.
-<cite>Ejecución</cite> es el comando que se debe introducir desde la consola para ejecutar el test específico.</p>
+</section>
+<section id="running-the-tests">
+<h2>Running the tests<a class="headerlink" href="#running-the-tests" title="Link to this heading"></a></h2>
+<p>To run the tests that only read from the API (the same ones the CI runs):</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>tests-readonly
+</pre></div>
+</div>
+<p>To run all the tests:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>tests
+</pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Running all the tests issues and cancels real BHEs and sends emails.
+Use <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">tests-readonly</span></code> to run only the tests that do not change
+data.</p>
+</div>
+<p>To run a specific test, give its module:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>venv/bin/python<span class="w"> </span>tests/run.py<span class="w"> </span>bhe.boletas.test_listar_bhes
+</pre></div>
+</div>
+<p>For example, to run a test in another folder, such as <code class="docutils literal notranslate"><span class="pre">servicios</span></code>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>venv/bin/python<span class="w"> </span>tests/run.py<span class="w"> </span>bhe.servicios.test_listar_servicios
+</pre></div>
+</div>
+</section>
 </section>
 
 
            </div>
           </div>
-          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Pie de página">
-        <a href="dev.index.html" class="btn btn-neutral float-left" title="Desarrollo" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Anterior</a>
-        <a href="modules.html" class="btn btn-neutral float-right" title="bhexpress" accesskey="n" rel="next">Siguiente <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="dev.index.html" class="btn btn-neutral float-left" title="Development" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="modules.html" class="btn btn-neutral float-right" title="bhexpress" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Derechos de autor 2024, bhexpress.</p>
+    <p>&#169; Copyright 2024, bhexpress.</p>
   </div>
 
-  Compilado con <a href="https://www.sphinx-doc.org/">Sphinx</a> usando un
-    <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a>
-    proporcionado por <a href="https://readthedocs.org">Read the Docs</a>.
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
    
 
 </footer>
